@@ -1,5 +1,5 @@
 # Sadržaj
 
-## 1. PL SQL uvod i osnovne naredbe - [Vežbe 1](https://github.com/gregVader/sbp-vezbe/wiki/vezbe1)
+## 1. PL SQL uvod i osnovne naredbe - [Vežba 1](https://github.com/gregVader/sbp-vezbe/wiki/vezba1)
 
-## 2. Kursori i kompleksni tipovi - [Vežbe 1](https://github.com/gregVader/sbp-vezbe/wiki/vezbe2)
+## 2. Kursori i kompleksni tipovi - [Vežba 2](https://github.com/gregVader/sbp-vezbe/wiki/vezba2)

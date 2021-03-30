@@ -1,4 +1,4 @@
-# Vežbe 2 - Kursori i kompleksni tipovi
+# Vežba 2 - Kursori i kompleksni tipovi
 
 ## Kursori
 

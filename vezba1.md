@@ -1,4 +1,4 @@
-# Vežbe 1 - Oracle PL SQL
+# Vežba 1 - Oracle PL SQL
 
 ## Uvod
 

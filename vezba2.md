@@ -1,239 +1,247 @@
-# Vežba 2 - Kursori i kompleksni tipovi
+# Vežba 2 - Oracle PL SQL
 
-## Kursori
+## Uvod
 
-Kursori u jezku PL/SQL
-- Implicitni (SQL)
-- Eksplicitni
-  - Deklariše se programski
-  - Njime se upravlja programski
+- PL/SQL - jezik III generacije
+- PL/SQL - predstavlja proceduralno proširenje SQL-a
+- PL/SQL se može koristiti iz različitih okruženja
+  - SQL*Plus
+  - Oracle Developer Suite (Forms, Reports, Oracle Portal, Oracle Discoverer
+  - SQL Developer
 
-### Životni ciklus kursora
+### Tipovi PL/SQL blokova
+  - anonimni (netipizovani)
+  - tipizovani (procedura, funkcija)
 
-1. Deklarisanje kursora
+### Osnovni leksički elementi 
+
+- Skup simbola
+  - A-Z, a-z, 0-9, (, ), &, <, >, =, !, ;, ., ', @, %, ^, {, }, [, ], _, ", #, ?, +, -, *, /
+- Delimiteri
+  - (, ), %, <>, !=, *, **, :=, itd.
+- Literali
+  - numerički (114, 12.5, -1.E3)
+  - karakter('O"vo je string')
+  - logički (TRUE, FALSE, NULL)
+- Komentari:
+  - jednolinijski (--)
+  - višelinijski (/* */)
+- Identifikatori
+  - do 30 znakova, prvi znak mora biti slovo.
+  - dozvoljeni karakteri: slova, brojevi, _, #, $.
+
+### Tipovi podataka
+
+- Skalarni (osnovni)
+  - karakter
+    - `VARCHAR2` (do 32767 bajtova)
+    - `CHAR` (do 32767, default 1)
+    - `LONG` (do 32760)
+    - `NVARCHAR2`, `NCHAR`
+  - numerički
+    - `NUMBER(p,s)` (decimalni tip, od 1E-130 do 10E125 )
+    - `BINARY_INTEGER` (4B integer, u rasponu od –(2E31-1) do 2E31-1)
+    - `PLS_INTEGER` (4B "pakovani" integer, u rasponu od –(2E31-1) do 2E31-1)
+  - datumski
+    - `DATE`
+    - `TIMESTAMP`
+    - `TIMESTAMP WITH TIME ZONE`
+    - `TIMESTAMP WITH LOCAL TIME ZONE`
+    - `INTERVAL DAY TO SECOND`
+    - `INTERVAL YEAR TO MONTH`
+  - logički
+    - `BOOLEAN`
+- Složeni (Composite)
+  - `RECORD`
+  - `TABLE`
+  - `VARRAY`
+- Pokazivački (Reference)
+  - `REF CURSOR`, REF objektni_tip
+  - `ROWID`, `RAW`
+- LOB
+  - `BFILE` (fajl do 4GB)
+  - `BLOB` (do 4GB)
+  - `CLOB` (do 4GB), `NCLOB` (do 4GB)
+  - `RAW` (do 32760), `LONG RAW` (do 32760)
+
+
+## Osnovne PL/SQL naredbe
+
+### "Prazna" naredba
+- NULL
+- svaka BEGIN - END sekcija mora da ima makar jednu naredbu
+
+```sql
+BEGIN
+    NULL;
+END;
+```
+
+### Naredba dodele vrednosti
 
 ```
-CURSOR naziv_kursora [(lista_formalnih_parametara)]
-    IS SELECT ...
+variable := expression
 ```
 
-2. Otvaranje kursora
+### Prikaz vrednosti izraza
 
-```
-OPEN naziv_kursora [(lista_stvarnih_parametara)];
-```
+PL/SQL na nivou DBMS-a i SQL*Plus-a - kombinacija:
+- `SET SERVEROUTPUT ON` i
+- `DBMS_OUTPUT.PUT_LINE(message)`
 
-3. Preuzimanje torke kursora
-
-```
-FETCH naziv_kursora INTO [var1, var2,... | record_var];
+```sql
+DBMS_OUTPUT.PUT_LINE('x = ' || var_x);
 ```
 
-4. Zatvaranje kursora
+### Unos kroz podrazumevani prompt
+
+Dve varijante:
+- `&promenjiva` - za svaku promenjivu zahteva se unos vrednosti
+- `&&promenjiva` - unos se zahteva samo jednom za vreme trenutne sesija
+  - ako je potrebno obrisati vrednost potrebno je izvršiti naredbu `UNDEFINE promenjiva`
+
+Definisanje drugačije poruke na konzoli:
+
+```sql
+ACCEPT v_prz PROMPT 'Unesite prezime: '
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Prezime je: ' || '&v_prz');
+END;
+```
+
+## Deklarisanje PL/SQL promenljivih i konstanti
 
 ```
-CLOSE naziv_kursora;
+identifier [CONSTANT] datatype [NOT NULL] [:= | DEFAULT expr]
+
+identifier [CONSTANT] {variable%TYPE | table.column%TYPE}[NOT NULL] [:= | DEFAULT expr]
 ```
-
-### Funkcije ispitivanja statusa kursora
-
-- `naziv_kursora%FOUND`
-  - TRUE, ako je bar jedan red bio predmet poslednje fetch operacije, inače FALSE
-- `naziv_kursora%NOTFOUND`
-  - TRUE, ako ni jedan red nije bio predmet poslednje fetch operacije, inače FALSE
-- `naziv_kursora%ROWCOUNT`
-  - broj redova, koji su bili predmet poslednje fetch operacije
-- `naziv_kursora%ISOPEN`
-  - TRUE, ako je kursor otvoren, a inače FALSE
 
 > Primer
 
 ```sql
 DECLARE
-    Ukup_plt NUMBER;
-    L_Mbr radnik.Mbr%TYPE;
-    L_Plt radnik.Plt%TYPE;
-
-    CURSOR spisak_rad IS
-    SELECT Mbr, Plt
-    FROM radnik
-    WHERE Mbr BETWEEN 01 AND 99;
-
+    V_prom1 NUMBER(2);
+    V_prom2 CHAR;
+    V_prom3 VARCHAR2(40) := '';
+    V_prom4 VARCHAR2(40) NOT NULL := '';
+    V_prom5 VARCHAR2(40) NOT NULL DEFAULT '';
+    V_prom6 DATE NOT NULL := SYSDATE + 2;
+    C_prom7 CONSTANT DATE := SYSDATE;
+    V_prom8 V_Prom6%TYPE := TO_DATE('01.01.2001', 'DD.MM.YYYY');
+    V_prom9 Radnik.Mbr%TYPE := 100;
 BEGIN
-    Ukup_Plt := 0;
-    OPEN spisak_rad;  -- otvoren kursor, izvršava se SELECT
-    
-    LOOP
-        FETCH spisak_rad
-        INTO L_Mbr, L_Plt;             -- dobavljanje naredne torke iz kursora
-        EXIT WHEN spisak_rad%NOTFOUND; -- uslov izlaska iz petlje
-        Ukup_Plt := Ukup_Plt + L_Plt;
-    END LOOP;
-    
-    CLOSE spisak_rad; -- zatvoren kursor
-    DBMS_OUTPUT.PUT_LINE('Plata je: ' || Ukup_Plt);END;
+    NULL;
+END
 ```
 
-### Kursorska FOR petlja
-
-Obavezna je deklaracija kursorskog područja, vrši se automatsko otvaranje, preuzimanje torki i zatvaranje kursora. Slogovsku promenljivu `record_var` nije potrebno eksplicitno deklarisati.
+## Selekcioni izrazi (Izrazi IF tipa)
 
 ```
-FOR record_var IN naziv_kursora [(lista_stvarnih_parametara)] LOOP
-    statement1;
-    statement2;
-    ...
-END LOOP;
+CASE [expr] WHEN comparison_expr1 THEN return_expr1
+    [WHEN comparison_expr2 THEN return_expr2
+      WHEN comparison_exprn THEN return_exprn
+    ]
+    [ELSE else_expr
+    ]
+END;
 ```
-
-### Kursorska FOR petlja sa implicitnom deklaracijom kursora
-
-Kursorsko područje se ne deklariše eksplicitno, vrši se automatsko otvaranje, preuzimanje torki i zatvaranje kursora. Slogovsku promenljivu `record_var` nije potrebno eksplicitno deklarisati.
-
-```
-FOR record_var IN (SELECT ...) LOOP
-    statement1;
-    statement2;
-    ...
-END LOOP;
-```
-
-## Složeni tipovi podataka
-
-PL/SQL tip sloga
-- `RECORD`
-
-PL/SQL tip kolekcije
-- `INDEX BY` tables – indeksirane tabele
-- `NESTED` tables – "ugnježdene" tabele
-- `VARRAY` – nizovi ograničene maksimalne dužine
-
-### PL/SQL tip sloga
-
-- Deklarisanje
-    ```
-    TYPE type_name IS RECORD
-    (field_declaration[, field_declaration]...);
-    ```
-
-    ```
-    <field_declaration>:
-    
-    field_name {field_type | variable%TYPE| table.column%TYPE | table%ROWTYPE}
-    [[NOT NULL] {:= | DEFAULT} expr]
-    ```
-
-    ```
-    identifier type_name;
-    ```
-- Referenciranje polja sloga
-    ```
-    identifier.field_name
-    ```
-
-#### %ROWTYPE atribut
-
-Deklariše promenljivu prema kolekciji kolona u tabeli ili pogledu baze podataka. Ispred `%ROWTYPE` može da stoji ime *tabele*, *pogleda* ili *kursora*. Polja u slogu imaju isti naziv i tip podatka kao i kolone u tabeli ili pogledu.
-
-```
-identifier table%ROWTYPE;
-```
-
-### PL/SQL tip indeksirane tabele
-
-- Deklarisanje 
-    ```
-    TYPE type_name IS TABLE OF
-    {column_type | variable%TYPE| table.column%TYPE} [NOT NULL]| table%ROWTYPE
-    [INDEX BY BINARY_INTEGER];
-    ```
-    
-    ```
-    identifier type_name; 
-    ```
-- Referenciranje elementa tabele (niza)
-    ```
-    identifier(index)
-    identifier(ind1)...(indn) - za višedimenzionalne strukture
-    ```
-- Referenciranje polja sloga, koji predstavlja element tabele (niza)
-    ```
-    identifier(index).field_name
-    ```
-
-#### Metode (operacije) nad promenljivama tabelarnog tipa
-
-| Naziv metode | Opis |
-| ------------ | ---- |
-| `COUNT` | Ukupan broj elemenata kolekcije |
-| `EXISTS(n)` | Indikacija postojanja n-tog elementa kolekcije |
-| `EXTEND(n)` | Alokacija prostora za novih n članova tabele – obavezno kada se ne koristi `INDEX BY` deklaracija indeksa tabele. |
-| `FIRST` | Indeks prvog elementa kolekcije |
-| `LAST` | Indeks poslednjeg elementa kolekcije |
-| `PRIOR(n)` | Indeks prethodnog elementa kolekcije, u odnosu na n |
-| `NEXT(n)` | Indeks narednog elementa kolekcije, u odnosu na n |
-| `DELETE[(n [, m])]` | Brisanje svih, ili samo n-tog, ili intervala od n-tog do m-tog elementa iz kolekcije. Oslobađase memorijski prostor. |
-| `TRIM[(n)]` | Brisanje poslednjeg, ili n poslednjih elemenata iz kolekcije ("odsecanje" kolekcije) i oslobađanje memorijskog prostora |
-
-- Referenciranje metode
-    ```
-    identifier.method_name[(parameters)] 
-    ```
 
 > Primer
 
 ```sql
-DECLARE
-    TYPE T_Tab IS TABLE OF VARCHAR2(20)
-        INDEX BY BINARY_INTEGER;
-    Tab T_Tab;
-    i BINARY_INTEGER;
-BEGIN
-    Tab(1) := 'DEJAN';
-    Tab(3) := 'NENAD';
-    Tab(-1) := 'MARKO';
-    Tab(5) := 'ACA';
-    
-    Tab.DELETE(1);
-    i := Tab.FIRST;
-    WHILE i IS NOT NULL LOOP
-        DBMS_OUTPUT.PUT_LINE(i || '. ' || Tab(i));
-        i := Tab.NEXT(i);
-    END LOOP;
-    
-    DBMS_OUTPUT.PUT_LINE(NVL(TO_CHAR(i), 'i ima NULL vrednost.'));
+CASE Status
+    WHEN 'A' THEN 'Odlican'
+    WHEN 'B' THEN 'Zadovoljava'
+    ELSE 'Ne zadovoljava'
+END;
+
+CASE 
+    WHEN Status = 'A' THEN 'Odlican'
+    WHEN Status = 'B' THEN 'Zadovoljava'
+    ELSE 'Ne zadovoljava'
 END;
 ```
 
-> Primer sa matricama
+## Direktni način upotrebe SELECT naredbe
 
-```sql
-DECLARE
-    TYPE T_Tab1 IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
-    TYPE T_Mat1 IS TABLE OF T_Tab1 INDEX BY BINARY_INTEGER;
-    
-    Mat1 T_Mat1;
-    Tab1 T_Tab1;
-BEGIN
-    Mat1(1)(1) := 1;
-    Mat1(1)(2) := 2;
-    Tab1 := Mat1(1);
-    DBMS_OUTPUT.PUT_LINE(Mat1(1)(1));
-END;
+SELECT naredba mora da vrati **jedan i samo jedan red**, u protivnom dolazi do pokretanja odgovarajućih izuzetaka (`TOO_MANY_ROWS`/`NO_DATA_FOUND`)
+
+```
+SELECT select_list
+INTO {variable[, variable]...
+        | record_variable}
+FROM table
+[WHERE condition]
+...
 ```
 
-### PL/SQL tip ugnježdene tabele
+## Implicitni SQL kursor
 
-```sql
-DECLARE
-    TYPE T_Tab IS TABLE OF VARCHAR2(20);
-    Tab1 T_Tab := T_Tab();
-    Tab2 T_Tab := T_Tab('Janko', 'Jana');
-BEGIN
-    Tab1.EXTEND(5);
-    Tab1(1) := 'Ana';
-    Tab1(3) := 'Bora';
-    -- Tab1(-1) := 'Cane’; NIJE MOGUĆE! Indeks ugneždenih tabela može ići samo od 1!
-    ...
-END;
+DML naredbama, koje se izvršavaju u PL/SQL bloku, dodeljuju se kursorska područja (kursori), čiji je programski naziv SQL.
+
+### Funkcije ispitivanja statusa implicitnog SQL kursora
+
+- `SQL%FOUND`
+    - TRUE, ako je bar jedan red bio predmet poslednje DML operacije, inače FALSE
+- `SQL%NOTFOUND`
+    - TRUE, ako ni jedan red nije bio predmet poslednje DML operacije, inače FALSE
+- `SQL%ROWCOUNT`
+    - broj redova, koji su bili predmet poslednje DML operacije
+- `SQL%ISOPEN`
+    - uvek ima vrednost FALSE.
+    - Upravljanje (otvaranje i zatvaranje) implicitnim kursorima je uvek automatsko. Neposredno nakon svake DML operacije, SQL kursorsko područje se automatski zatvori.
+
+## Naredba selekcije
+
 ```
+IF logički_izraz THEN
+    blok_izvršnih naredbi;
+[
+ELSIF logički_izraz THEN
+    blok_izvršnih naredbi;
+]...
+[
+ELSE
+    blok_izvršnih naredbi;
+]
+END IF;
+```
+
+## Naredbe iteracije
+
+### Bezuslovna (beskonačna) iteracija / LOOP
+
+```
+LOOP
+    blok_izvršnih_naredbi;
+END LOOP;
+```
+
+### Uslovna iteracija, s testom uslova na početku / WHILE LOOP
+
+```
+WHILE logički_izraz LOOP
+    blok_izvršnih_naredbi;
+END LOOP; 
+```
+
+### Izlazak iz petlje / EXIT
+
+```
+EXIT [labela] [WHEN logički_izraz]
+```
+
+### Brojačka iteracija / FOR LOOP
+
+```
+FOR brojač IN [REVERSE] donja_granica..gornja_granica LOOP
+    blok_izvršnih_naredbi;
+END LOOP;
+```
+
+> NAPOMENA: Brojačku promenljivu brojač nije potrebno deklarisati. Korak brojača je uvek 1. 
+
+
+
